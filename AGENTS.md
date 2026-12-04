@@ -75,7 +75,7 @@ finch-releases/
 | `community/mini-tools.zh-CN.json` | 小工具中文覆盖 |
 | `community/skills.zh-CN.json` | 技能中文覆盖 |
 
-这些文件通过 Cloudflare Worker 发布到 `community.finchwork.app`。Worker 实时代理 `main` 分支，边缘缓存约 60 秒，推送后约 1 分钟内生效，**不需要为此部署 Worker**。若线上长时间读不到新内容，先用 `python3 .finch/skills/community-manager/scripts/check_registry.py health` 确认端点是否仍返回 200，再考虑缓存问题。
+这些文件通过 Cloudflare Worker 发布到 `community.finchwork.app`。Worker 实时代理 `main` 分支，**推送后通常 1～2 分钟生效，偶发要到数分钟**：Worker 自己的 Cache API 条目叠加 `raw.githubusercontent` 的 `max-age=300`，比响应头里的 `s-maxage=60` 活得久（实测一次约 90 秒，一次约 6 分钟）。源文件在推送瞬间就已生效，晚读到只是缓存，**不需要为此部署 Worker**。要立刻生效可带 `PURGE_SECRET` 调 `POST /purge`，或提升 Worker 里的 `CACHE_VERSION` 后重新部署。若线上长时间读不到新内容，先用 `python3 .finch/skills/community-manager/scripts/check_registry.py health` 确认端点是否仍返回 200，再考虑缓存问题。
 
 ### 分类体系
 

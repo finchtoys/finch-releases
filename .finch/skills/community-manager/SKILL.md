@@ -91,7 +91,7 @@ cd ../../..  # finch-releases 仓库根目录
 
 ## 发布与缓存刷新
 
-> **默认不需要部署 Worker。** Worker 每次都是实时代理 `main` 分支的 `community/` 文件，JSON 响应带 `s-maxage=60`，实测推送后约 60 秒内全量生效（首次 `X-Cache: MISS`，之后 `HIT`）。下面第 2–4 步只在**需要立刻生效**时才做，不是每次提交的必经流程。
+> **默认不需要部署 Worker。** Worker 每次都是实时代理 `main` 分支的 `community/` 文件，JSON 响应带 `s-maxage=60`，但 Worker 自己的 Cache API 条目叠加 `raw.githubusercontent` 的 `max-age=300`，实际比 60 秒活得久——实测推送后通常 1～2 分钟生效，偶发要到约 6 分钟。下面第 2–4 步只在**需要立刻生效**时才做，不是每次提交的必经流程。
 >
 > 如果线上长时间读不到新内容，先别怀疑缓存：用 `check_registry.py health` 确认端点是否还返回 200。历史上出现过索引正常推送、但 Worker 的 `GITHUB_TOKEN` secret 过期导致全站 404 的情况，那种故障靠刷缓存是修不好的。
 
@@ -301,7 +301,7 @@ python3 .finch/skills/community-manager/scripts/check_registry.py health
 退出码：`0` 无问题，`1` 需要人工处理，`2` 脚本自身出错。
 
 - **versions** — 并发比对每个带 `npm` 字段的条目与 npm latest，输出「id 旧版本 -> 新版本」待更新清单。查询失败的条目标 `ERR`，**必须跳过，绝不能写进索引**。
-- **health** — 探测 `community.finchwork.app` 的 5 个 JSON 端点。非 200 判 `FAIL`（社区市场对所有用户不可用）；内容与仓库不一致只判 `WARN`，因为边缘缓存约 60 秒，刚推完读到旧内容属正常。
+- **health** — 探测 `community.finchwork.app` 的 5 个 JSON 端点。非 200 判 `FAIL`（社区市场对所有用户不可用）；内容与仓库不一致只判 `WARN`，因为缓存通常 1～2 分钟才刷新（偶发数分钟），刚推完读到旧内容属正常。
 
 脚本只读不写，写入仍走 `manage_registry.py`（它会校验版本存在性）。
 
