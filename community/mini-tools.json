@@ -277,7 +277,7 @@
   },
   {
     "id": "finch-shell-go",
-    "version": "0.3.1",
+    "version": "0.4.1",
     "name": "shellGo",
     "author": "chensuiyi",
     "description": "Run Agent commands in a real, visible terminal inside Finch: watch each command execute, get output and exit codes back, and keep long-running processes under control. Dangerous commands are blocked outright or need your confirmation. Complements the built-in terminal, which returns no output.",
@@ -517,7 +517,7 @@
   },
   {
     "id": "skin-studio",
-    "version": "0.1.2",
+    "version": "0.1.4",
     "name": "Skin Studio",
     "author": "PuterJam",
     "description": "Design Finch skins and Home backgrounds: pick a background image and tiling, save AI-designed or current color schemes as custom skins, and switch between built-in and custom skins from a card gallery.",
