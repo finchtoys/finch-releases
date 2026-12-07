@@ -13,13 +13,15 @@ Supported forms:
 |---|---|---|
 | kebab-case built-in | `'clipboard-check'` | Recommended — matches lucide.dev ids |
 | PascalCase built-in | `'ClipboardCheck'` | Also works — auto-converted to kebab |
-| `lucide:<id>` | `'lucide:clipboard-check'` | Explicit prefix, always safe |
+| `lucide:<id>` | `'lucide:clipboard-check'` | Explicit prefix for a **built-in** id — it does not load arbitrary Lucide names |
 | `ext:<iconId>` | `'ext:my-logo'` | **Recommended for an icon owned by this mini tool.** Finch resolves its pack automatically. |
 | `ext:<packId>/<iconId>` | `'ext:my-pack/my-logo'` | Fully qualified runtime SVG; use only when a foreign pack must be explicit. |
 | `model:<key>` | `'model:claude'` | Finch's built-in model brand icon (Claude/Codex/DeepSeek/etc). Don't hand-pick a key — read it off `ModelSummary.icon` from `ctx.models.list()` and pass it straight through; an unrecognized key renders nothing. |
 
-> **If a string is not in the built-in list and not prefixed `lucide:` / `ext:` / `model:`, Finch renders it as plain text.**
-> This is the most common mistake — always verify the id is in the table below before shipping.
+> **The `lucide:` prefix is not an escape hatch.** It only makes the built-in lookup explicit;
+> the id must still be present in the 66-icon table below. Unknown bare strings render as plain text,
+> while an unknown `lucide:` id does not resolve as an icon at all. For any other Lucide name
+> (`table`, `arrow-left`, `plus`, `upload`, …), register the SVG as `ext:` or bundle it in your page.
 
 ### Own-pack shorthand
 
@@ -48,6 +50,8 @@ These icons are built into the app and available everywhere without any registra
 Use the **kebab-case id** in your code (e.g. `'clipboard-check'`).
 PascalCase variants (`'ClipboardCheck'`) are automatically normalised, so both work.
 
+This table is the exact 66-id whitelist used by the app. If an id is not listed here, it is not available as a built-in icon.
+
 ### General / defaults
 
 | id | visual |
@@ -71,7 +75,10 @@ PascalCase variants (`'ClipboardCheck'`) are automatically normalised, so both w
 | `git-commit-horizontal` | commit dot | commit / history |
 | `github` | GitHub mark | GitHub service / account |
 | `list` | bullet list | listing / outline |
-| `log-in` | door + arrow | sign in / connect |
+| `log-in` | door + arrow in | sign in / connect |
+| `log-out` | door + arrow out | sign out / disconnect |
+| `mail` | envelope | single message / email |
+| `mails` | stacked envelopes | multiple messages / inbox |
 | `message-circle` | speech bubble | chat / comment |
 | `puzzle` | puzzle piece | plugin / extension |
 | `settings` | gear | configuration |
@@ -89,15 +96,15 @@ PascalCase variants (`'ClipboardCheck'`) are automatically normalised, so both w
 
 | id | id | id | id |
 |---|---|---|---|
-| `bird` | `book` | `bookmark` | `braces` |
-| `briefcase-business` | `calendar` | `camera` | `circle-dollar-sign` |
-| `cloud` | `coffee` | `dumbbell` | `gamepad-2` |
-| `gift` | `globe` | `graduation-cap` | `heart` |
-| `house` | `lightbulb` | `mic` | `music` |
-| `newspaper` | `notebook-pen` | `palette` | `plane` |
-| `rocket` | `scroll-text` | `shield` | `shopping-cart` |
-| `smile` | `sprout` | `square-terminal` | `star` |
-| `store` | `users` | `utensils` | `wallet` |
+| `gift` | `book` | `music` | `braces` |
+| `smile` | `palette` | `square-terminal` | `circle-dollar-sign` |
+| `gamepad-2` | `coffee` | `camera` | `graduation-cap` |
+| `heart` | `sprout` | `globe` | `plane` |
+| `scroll-text` | `store` | `briefcase-business` | `lightbulb` |
+| `dumbbell` | `utensils` | `house` | `notebook-pen` |
+| `newspaper` | `mic` | `bookmark` | `shopping-cart` |
+| `wallet` | `bird` | `calendar` | `users` |
+| `rocket` | `cloud` | `shield` | `sliders-horizontal` |
 
 ---
 
@@ -193,7 +200,8 @@ async getIcon(ctx) {
 
 | Mistake | Effect | Fix |
 |---|---|---|
-| Using a Lucide icon name not in the built-in list | The string is rendered as plain text in the button | Check the table in §2, or use a runtime SVG pack |
+| Using a bare Lucide icon name not in the built-in list | The string is rendered as plain text in the button | Check the table in §2, or use a runtime SVG pack |
+| Adding `lucide:` to a name outside the built-in list | The ref does not resolve as an icon; the prefix does not expand the list | Check §2, or register the SVG as `ext:` |
 | Returning `'ClipboardCheck'` vs `'clipboard-check'` | Both work — auto-normalised | Either is fine; kebab-case is idiomatic |
 | Using `ext:iconId` before `ctx.icons.register(...)` runs | Icon is invisible on first render | Register icons in the `activate` function before returning |
 | SVG with hard-coded `fill="#000"` | Icon invisible in dark theme | Use `fill="currentColor"` or `stroke="currentColor"` |

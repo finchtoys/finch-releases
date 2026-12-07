@@ -230,6 +230,8 @@ For an external bot that relays permission cards, use an `interactive` Session. 
 
 Users can pick a default model for each container from the container row menu. After that, every `ctx.sessions.create({ containerId })` automatically uses that model. If none is chosen or the model is unavailable, Finch falls back to the global default.
 
+**It only seeds new Sessions.** Once a Session exists it owns its model: a Session's own selection (the user's change in Finch's Composer, or an explicit `send(..., { model })`) governs every later turn of that Session, and a change to the container default never reaches Sessions that already exist — including the long-lived per-contact Sessions a chat Bot reuses.
+
 Your mini tool cannot read or override this preference. It is a user setting, not an API parameter. Space-placed Sessions do not use container models. Container default model selection only applies to `inbox`-mode containers; `assistant`-mode containers hide the model picker entirely (see §1).
 
 ---
@@ -300,6 +302,8 @@ await ctx.sessions.send(session.sessionId, {
 Each directory row exposes flat `requestModel`, `contextLength` (tokens) and effective `protocol` fields for read-only picker metadata. They are not selection inputs or historical execution snapshots, and carry no credentials or connection addresses. `name` remains the display name with an alias applied; no nested reference object is part of this public contract.
 
 Creation determines a stable selection, not fixed parameters for future messages. Each new message (including `initialMessage`) captures current execution parameters when accepted. Omitting `model` keeps the current accepted selection; queued/retried turns and duplicate idempotency keys keep their original snapshots. Execution still checks availability, protocol, connection and account boundaries. A missing/disabled/unresolved selection requires explicit reselection, never a substitute-model fallback. Equal keys across turns do not guarantee equal parameters.
+
+The Session's own selection is authoritative, whichever side set it: an explicit `send(..., { model })` here, or the user changing the model for that Session in Finch's Composer (which takes effect immediately, before they send anything). Both outrank the container default, which only seeded the Session when it was created (see §4). So for a reused per-contact Session, omitting `model` follows the newest Session-level choice — including a change the user just made in Finch.
 
 Pick `modelKey` from `ctx.models.list()` rather than hardcoding one. The directory is a current view, not an availability reservation: Finch validates it again when accepting a message. Each row also carries an optional `icon` IconRef for picker UI.
 

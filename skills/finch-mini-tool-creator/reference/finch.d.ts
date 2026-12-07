@@ -46,8 +46,13 @@ declare module 'finch' {
   /**
    * 类型安全的事件，可附加任意数量的监听器。
    *
+   * 只用于真实存在的 `onXxx` 回调（例如 `ctx.app.onDidChange`、`ctx.artifacts` 的
+   * 事件属性）。Finch 目前**没有** `finch.session.onDidChange`：会话切换请读
+   * `ctx.session` 或用 Composer Action 的 `ctx.sessionId`。
+   *
    * @example
-   * finch.session.onDidChange(e => console.log('session changed', e));
+   * const sub = ctx.app.onDidChange(status => ctx.logger.info(status.status));
+   * ctx.subscriptions.push(sub);
    */
   export interface Event<T> {
     (listener: (e: T) => unknown, thisArgs?: unknown, disposables?: Disposable[]): Disposable;
@@ -242,6 +247,36 @@ declare module 'finch' {
          */
         notifyUpdate(): void;
       };
+      /**
+       * 在 Composer 上弹出与 `actions.composer.confirm()` **完全同款**的内联 confirm
+       * 条，等待用户选择。它不依赖 ComposerAction 回调，因此工具在 `execute()` 中途也能
+       * 直接调用，不需要把整个 `actions` 传进 `ToolExecutionContext`。
+       *
+       * - **不发送任何消息**：只把 `'confirm' | 'cancel' | 'dismissed'` 交回调用方，
+       *   模型仍在当前回合里，自己决定下一步。这与 `confirmAndSend()` 不同。
+       * - 按会话路由：省略 `sessionId` 时，工具执行中投给该工具所属会话，其余情况投给
+       *   当前聚焦会话。目标会话不在任何窗口 / 没有 viewer 时**立刻**返回 `'dismissed'`。
+       * - **同一会话同一时刻只允许一张**：若该会话已有一张内联 confirm（包括
+       *   `actions.composer.confirm()` 弹出的），本次调用直接返回 `'dismissed'`，
+       *   不会排队，也不会等前一张结束。
+       * - 工具被中止（AbortSignal 触发）时，卡片会被收回，调用方得到 `'dismissed'`，
+       *   不会留下孤儿等待。
+       * - 不需要新增 manifest 权限：用户每轮亲手点这一下就是授权。
+       *
+       * @example
+       * async execute(input, exec) {
+       *   const choice = await ctx.composerActions.requestConfirm({
+       *     text: '这一步会改写 3 个文件，继续？',
+       *     confirmLabel: '继续',
+       *     cancelLabel: '取消',
+       *   });
+       *   if (choice !== 'confirm') {
+       *     return { content: [{ type: 'text', text: '用户未确认，已跳过。' }] };
+       *   }
+       *   // …继续执行
+       * }
+       */
+      requestConfirm(options: ComposerRequestConfirmOptions): Promise<ComposerConfirmResult>;
     };
 
     /**
@@ -506,6 +541,22 @@ declare module 'finch' {
         /** Re-fetch the visible menu after login or other background state changes. */
         notifyUpdate(): void;
       };
+      /**
+       * 将本小程序在 `manifest.contributes.sessionContainers` 中声明的助理分配到指定小队。
+       *
+       * - `categoryName` 为非空名称时：去除首尾空格、不区分大小写匹配已有小队；不存在则自动创建，
+       *   并同步加入首页与聊天标签布局。
+       * - `categoryName` 为 `null`（或空字符串 / 默认组名称）时：将助理调回默认「助理」组。
+       * - `options.icon` / `options.color` 仅在自动新建小队时生效，不覆盖已有小队的外观。
+       * - 自动创建的小队属于用户，小程序停用或卸载后仍会保留。
+       */
+      setCategory(
+        containerId: string,
+        categoryName: string | null,
+        options?: SessionContainerSetCategoryOptions,
+      ): Promise<SessionContainerSetCategoryResult>;
+      /** 列出当前所有助理小队（只读快照）。 */
+      listCategories(): Promise<readonly SessionContainerCategoryInfo[]>;
     };
 
     /**
@@ -566,7 +617,13 @@ declare module 'finch' {
     readonly platform: AppPlatform;
     /** Finch API User-Agent 字符串。 */
     readonly userAgent: string;
-    /** 用户自定义的助手名称，例如 "帕亚"。未设置时为默认值 "Finch"。 */
+    /**
+     * 当前这次调用的助手身份。Bot 会话里是该 Bot 的名字，普通会话里是用户资料里的
+     * 助手名（例如 "帕亚"），未设置时为默认值 "Finch"。
+     *
+     * 它是「谁在执行」而不是「窗口此刻显示谁」：同一个后台会话无论用户前台切到哪
+     * 个会话，读到的都是它自己的身份。需要写死署名（如 git trailer）时用它。
+     */
     readonly assistantName: string;
   }
 
@@ -734,6 +791,11 @@ declare module 'finch' {
     readonly id: string;
     /** session 标题，可为 undefined（未命名 session）。 */
     readonly title: string | undefined;
+    /**
+     * 会话所属 Space：视图上的 Space；Bot 等容器会话没有视图 Space 时，由宿主按
+     * 会话自己的目录归属补出（目录正好等于某个 Space 的 directoryPath 才算）。
+     * 目录不属于任何 Space 时为 undefined。
+     */
     readonly spaceId: string | undefined;
     /** 有效工作目录（Space.directoryPath 或 workspace.projectPath）。 */
     readonly cwd: string | undefined;
@@ -1693,6 +1755,23 @@ declare module 'finch' {
      * }
      */
     readonly surface: ComposerSurface;
+    /**
+     * 本次 `getBadge` / `getIcon` 所对应的 Session 是不是**刚刚被创建**的。
+     *
+     * 主程序在真正建出会话时（`session_init`）会把该 id 标记为新绑定，并立即让工具栏
+     * 重拉一次 badge；这一轮所有 provider 都会收到 `isNewSession: true`，随后自动清除。
+     * 因此「首页开了一次性状态，进新会话后交接」不需要靠猜「哪个没见过的 sessionId」：
+     *
+     * @example
+     * async getBadge({ surface, sessionId, isNewSession }) {
+     *   if (surface === 'home') return armed ? { text: '计划优先', active: true } : undefined;
+     *   if (isNewSession && armed) { armed = false; setEnabled(sessionId, true); }
+     *   return enabled(sessionId) ? { text: '计划优先', active: true } : undefined;
+     * }
+     *
+     * 只有在会话**真的被创建**时才是 true：恢复会话、续跑、切换会话都不会重复触发。
+     */
+    readonly isNewSession?: boolean;
   }
 
   /**
@@ -1738,6 +1817,20 @@ declare module 'finch' {
     readonly confirmLabel?: string;
     /** 次按钮（取消）文案，默认本地化的「取消」。 */
     readonly cancelLabel?: string;
+    /**
+     * 用户点主按钮时，**由 Finch 直接把这段文字当作这条会话的用户消息发出**，
+     * 不需要用户再按一次发送。它不会经过输入框，也不会清掉用户已经打好的草稿。
+     *
+     * 约束（由宿主强制）：
+     *  - 只支持会话内（`surface === 'session'`）；首页的 confirm 条不会带发送，宁可拒绝也不猜；
+     *  - v1 只发纯文本：`/skill`、`@[path]`、`[quote]` 不会被解析，带 `[quote]` 的内容会被拒绝；
+     *  - 消息会以这段原文出现在用户气泡里，所以它必须是能直接展示给用户的内容；
+     *  - 不支持附件。
+     *
+     * 不需要新增 manifest 权限：用户每轮亲手点这一下就是授权。
+     * 需要知道「到底发出去没有」时请用 {@link ComposerActionComposerActions.confirmAndSend}。
+     */
+    readonly submitText?: string;
   }
 
   /**
@@ -1748,6 +1841,49 @@ declare module 'finch' {
    *    未做选择——按「无决定」处理。
    */
   export type ComposerConfirmResult = 'confirm' | 'cancel' | 'dismissed';
+
+  /**
+   * `ctx.composerActions.requestConfirm()` 的选项——在工具执行期间弹出一条内联
+   * confirm，不依赖 ComposerAction 回调，也不发送任何消息。
+   */
+  export interface ComposerRequestConfirmOptions {
+    /**
+     * 目标会话。省略时：工具执行中投给该工具所属的会话；其他回调投给当前聚焦会话。
+     * 目标会话不在任何窗口里时立刻返回 `'dismissed'`，不会挂起等待。
+     */
+    readonly sessionId?: string;
+    /** confirm 条上显示的提示文字；空文案直接返回 `'dismissed'`。 */
+    readonly text: string;
+    /** 主按钮（确认）文案，默认本地化的「确认」。 */
+    readonly confirmLabel?: string;
+    /** 次按钮（取消）文案，默认本地化的「取消」。 */
+    readonly cancelLabel?: string;
+    /** 自动收起超时（毫秒），默认 5 分钟，上限 10 分钟。 */
+    readonly timeoutMs?: number;
+  }
+
+  /** `submitText` 没有发出去的原因。 */
+  export type ComposerConfirmSendFailure =
+    /** 当前会话没有可用模型。 */
+    | 'no-model'
+    /** 输入框正被一张待处理的交互卡占用。 */
+    | 'composer-busy'
+    /** 该会话不在任何窗口里（含首页：首页不开放自动发送）。 */
+    | 'no-viewer'
+    /** 文案为空。 */
+    | 'empty'
+    /** 文案带了 v1 不解析的富标记（如 `[quote]`）。 */
+    | 'invalid';
+
+  /** {@link ComposerActionComposerActions.confirmAndSend} 的回执。 */
+  export interface ComposerConfirmAndSendResult {
+    /** 用户的选择；只有 `'confirm'` 才可能 `sent: true`。 */
+    readonly choice: ComposerConfirmResult;
+    /** 消息是否真的作为本会话的用户消息被接受（已进入时间线 / 待发送队列）。 */
+    readonly sent: boolean;
+    /** `sent: false` 时的原因。 */
+    readonly reason?: ComposerConfirmSendFailure;
+  }
 
   /** Composer 域 helper。 */
   export interface ComposerActionComposerActions {
@@ -1768,6 +1904,29 @@ declare module 'finch' {
      * if (r === 'confirm') { …关闭计划模式、注入文案… }
      */
     confirm(options: ComposerConfirmOptions): Promise<ComposerConfirmResult>;
+    /**
+     * `confirm()` 的加强版：带上 {@link ComposerConfirmOptions.submitText} 时，
+     * 用户点主按钮就直接开始跑，并把「到底发出去没有」如实回执给你。
+     *
+     * 与 `confirm()` + `fill()` 的区别：不需要再让用户按一次发送，也不会把文案
+     * 留在输入框里；被拒绝（没有模型 / 交互卡占用 / 会话不在屏 / 首页）时 `sent`
+     * 为 false 并给出 `reason`，不会有「看起来成功、其实没发出」。
+     *
+     * 旧签名保持兼容，`confirm()` 仍然只返回字符串。
+     *
+     * @example
+     * const r = await actions.composer.confirmAndSend({
+     *   text: '方案已就绪，开始执行？',
+     *   confirmLabel: '执行',
+     *   cancelLabel: '继续规划',
+     *   submitText: '方案已确认，请按上面的计划开始执行',
+     * });
+     * if (r.sent) setEnabled(ctx.sessionId, false);
+     * else if (r.reason) ctx.logger.warn('plan-mode send refused', r.reason);
+     */
+    confirmAndSend(
+      options: ComposerConfirmOptions & { submitText: string },
+    ): Promise<ComposerConfirmAndSendResult>;
   }
 
   /** Composer Action 执行期间可用的 UI 动作。 */
@@ -1915,6 +2074,30 @@ declare module 'finch' {
     execute(ctx: SessionContainerSettingsMenuContext, itemId: string): Promise<void>;
   }
 
+  /** 侧边栏助理小队只读快照。 */
+  export interface SessionContainerCategoryInfo {
+    readonly id: string;
+    readonly name: string;
+    readonly icon?: string;
+    readonly color?: string;
+  }
+
+  /** `ctx.sessionContainers.setCategory()` 自动新建小队时的可选外观。 */
+  export interface SessionContainerSetCategoryOptions {
+    /** 仅在自动新建小队时生效；不覆盖已有小队的队徽。 */
+    readonly icon?: string;
+    /** 仅在自动新建小队时生效；不覆盖已有小队的配色。 */
+    readonly color?: string;
+  }
+
+  /** `ctx.sessionContainers.setCategory()` 的返回结果。 */
+  export interface SessionContainerSetCategoryResult {
+    /** 助理加入的小队；回到默认组时为 `null`。 */
+    readonly category: SessionContainerCategoryInfo | null;
+    /** 本次调用是否自动新建了该小队。 */
+    readonly created: boolean;
+  }
+
   /** 统一设置菜单当前渲染的位置。 */
   export type SettingsMenuSurface = 'container' | 'toolcase';
 
@@ -1979,12 +2162,19 @@ declare module 'finch' {
      * - 返回字符串 → 注入到本轮消息
      * - 返回 `undefined` 或抛出错误 → 本轮不注入
      *
+     * `surface` 说的是**这条用户消息是在哪发出的**：从首页输入框发出的第一条消息是
+     * `'home'`（本次 run 的后续消息一律为 `'session'`），所以「首页开了一次性状态、
+     * 发出去就收尾」的逻辑必须写在 home 分支里。
+     *
      * @example
-     * getReminder({ cwd, surface }) {
-     *   if (surface === 'home') return undefined;   // 首页无需计划约束
-     *   return planningMode
-     *     ? 'This turn is planning only — output a plan, do not execute any tools.'
-     *     : undefined;
+     * getReminder({ cwd, surface, sessionId }) {
+     *   if (surface === 'home') {
+     *     if (!homeArmed) return undefined;
+     *     homeArmed = false;             // 首页一次性状态在这里收尾
+     *     action.notifyUpdate();
+     *     return PLANNING_REMINDER;
+     *   }
+     *   return enabled(sessionId) ? PLANNING_REMINDER : undefined;
      * }
      */
     getReminder?(ctx: ComposerActionContext): Promise<string | undefined>;
@@ -2313,7 +2503,11 @@ declare module 'finch' {
     readonly filter?: FilePickerFilter;
     /** 预填搜索框内容。 */
     readonly initialQuery?: string;
-    /** 覆盖默认根目录。省略时按当前 Space / 全局工作间解析。 */
+    /**
+     * 覆盖默认根目录。省略时从**当前会话的工作目录**开始——Bot 会话是 Bot 的
+     * workdir，Space 会话是该 Space 的目录，普通会话是会话自己的 cwd；三者都拿不到
+     * 才回落到 Finch 主目录。会话归属由宿主决定，小程序通常不需要传这个字段。
+     */
     readonly root?: { readonly directoryPath: string };
     /**
      * 是否允许用户在弹窗内切换到其他 Space 或工作间。默认 `false`——只能在
@@ -3214,6 +3408,8 @@ declare module 'finch' {
     readonly cacheReadTokens: number;
     /** 平均生成速度（tokens/s）：流式实时估算、完成后校准，排除工具等待并保留最近读数。 */
     readonly generationTokensPerSecond?: number;
+    /** 首 token 延迟（ms）：工作模型请求发出到首个非空正文/推理增量的耗时；本轮取第一次实测，未测到时缺省。 */
+    readonly generationFirstTokenMs?: number;
     /** 最近一次真实请求的上下文分类估算；缺省表示无更新，null 表示压缩后明确失效。 */
     readonly contextBreakdown?: AgentContextBreakdown | null;
   }
@@ -3762,6 +3958,12 @@ declare module 'finch' {
     readonly title?: LocalizedString;
     /** 可用 `sessionContainers.<id>.description` 提供语言覆盖。 */
     readonly description?: LocalizedString;
+    /**
+     * 建议的侧边栏助理小队名称（支持 LocalizedString，可用 `sessionContainers.<id>.category`
+     * 提供语言覆盖）。小程序启用时若小队不存在会自动创建并分配助理；不会覆盖用户之后的调整。
+     * 自动创建的小队属于用户，小程序卸载后仍会保留。
+     */
+    readonly category?: LocalizedString;
     /**
      * @deprecated 旧版容器级设置菜单入口，只显示在该容器的会话页头部；运行时通过
      * `ctx.sessionContainers.registerSettingsMenu()` 填充。新小工具请改用顶层

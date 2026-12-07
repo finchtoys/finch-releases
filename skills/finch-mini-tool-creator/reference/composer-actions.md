@@ -1,6 +1,7 @@
 # Composer Actions
 
-This document covers toolbar buttons in the Composer.
+This document covers toolbar buttons in the Composer and the inline confirm bar
+that both Composer Actions and running tools can use.
 
 ## 1. Mental model
 
@@ -199,15 +200,18 @@ const action = ctx.composerActions.register('plan-mode', {
   },
   async onTurnEnd({ sessionId, surface }, actions) {
     if (!isPlanning(sessionId) || surface === 'home') return;
-    const result = await actions.composer.confirm({
+    // confirmAndSend: the user's click IS the send — no second Send press.
+    const result = await actions.composer.confirmAndSend({
       text: 'Plan is ready. Start implementation?',
       confirmLabel: 'Start',
       cancelLabel: 'Keep planning',
+      submitText: 'Plan confirmed, start implementing it.',
     });
-    if (result === 'confirm') {
+    if (result.sent) {
       planningBySession.set(sessionId!, false);
       action.notifyUpdate();
-      await actions.composer.fill('Start implementing the plan above.');
+    } else if (result.reason) {
+      ctx.logger.warn('confirm send refused', result.reason);
     }
   },
 });
@@ -217,7 +221,19 @@ Rules:
 - Throwing or returning `undefined` skips injection for that provider.
 - Multiple providers can each contribute a reminder; Finch joins them with `\n\n`.
 - Keep reminders short and directive — one or two sentences max.
-- Use `surface === 'home'` to skip the reminder when the Composer is on the Home screen.
+- `surface` describes **where the user message was composed**: the first message sent from the Home composer arrives as `'home'` (later messages in the same run are `'session'`). A one-shot "home arm" must therefore reset itself in the `home` branch.
+
+```ts
+getReminder({ surface, sessionId }) {
+  if (surface === 'home') {
+    if (!homeArmed) return undefined;
+    homeArmed = false;        // one-shot Home state ends here
+    action.notifyUpdate();
+    return PLANNING_REMINDER;
+  }
+  return isPlanning(sessionId) ? PLANNING_REMINDER : undefined;
+}
+```
 
 ### `execute(ctx, itemId, actions)`
 
@@ -230,13 +246,14 @@ Called once after each assistant turn finishes in a session. Use it for post-res
 ```ts
 async onTurnEnd(ctx, actions) {
   if (!ctx.sessionId || ctx.surface === 'home') return;
-  const result = await actions.composer.confirm({
+  const result = await actions.composer.confirmAndSend({
     text: 'Plan is ready. Start implementation?',
     confirmLabel: 'Start',
     cancelLabel: 'Keep planning',
+    submitText: 'Plan confirmed, start implementing it.',
   });
-  if (result === 'confirm') {
-    await actions.composer.fill('Start implementing the plan above.');
+  if (result.sent) {
+    // The message is already on its way; do NOT fill() as well.
   }
 }
 ```
@@ -246,6 +263,55 @@ async onTurnEnd(ctx, actions) {
 - `'confirm'` — user clicked the primary button
 - `'cancel'` — user clicked the secondary button
 - `'dismissed'` — user ignored the bar and sent a message / the request was cleared
+
+`actions.composer.confirmAndSend(options)` takes the same options plus a required `submitText`. Clicking the primary button sends that text as the user's message immediately: it never enters the input box and never clears the user's draft. It resolves to `{ choice, sent, reason? }`:
+
+- `sent: true` — accepted as this session's outgoing message (timeline / pending queue)
+- `sent: false` + `reason` — refused by the host: `'no-model'`, `'composer-busy'` (an interaction card owns the input), `'no-viewer'` (session not on screen, including Home), `'empty'`, `'invalid'` (v1 sends plain text only; `[quote …]` is rejected)
+
+Constraints of `submitText` (v1): session surface only, plain text only (no `/skill`, `@[path]` or `[quote]` interpretation), no attachments, and the text is shown verbatim as the user bubble. No manifest permission is required — the user's click each turn is the authorization.
+
+### `ctx.composerActions.requestConfirm(options)`
+
+Ask the user a question in the **same inline Composer confirm bar**, without going through a ComposerAction callback. This is the API for a running tool that needs a mid-turn decision:
+
+```ts
+ctx.tools.register({
+  name: 'rewrite_files',
+  // …
+  async execute(input, exec) {
+    const choice = await ctx.composerActions.requestConfirm({
+      text: 'This will rewrite 3 files. Continue?',
+      confirmLabel: 'Continue',
+      cancelLabel: 'Cancel',
+      // sessionId omitted → the Session that is running this tool
+    });
+    if (choice !== 'confirm') {
+      return { content: [{ type: 'text', text: 'Skipped: the user did not confirm.' }] };
+    }
+    // …keep working in the SAME turn
+  },
+});
+```
+
+Options and behavior:
+
+| Field | Meaning |
+|---|---|
+| `sessionId?` | Target Session. Omitted → the tool's own execution Session; outside a tool call → the focused Session. |
+| `text` | Prompt shown in the bar. Empty text returns `'dismissed'`. |
+| `confirmLabel?` / `cancelLabel?` | Button labels; both fall back to Finch's localized Confirm / Cancel. |
+| `timeoutMs?` | Auto-dismiss timeout, default 5 minutes, capped at 10 minutes. |
+
+Rules that differ from `actions.composer.confirm()`:
+
+- **Nothing is sent.** The promise resolves to `'confirm' | 'cancel' | 'dismissed'` and the model keeps running in the current turn. There is no follow-up user message; use `confirmAndSend()` when the click itself should start a turn.
+- **Session routing is strict.** A background Session with no visible Composer resolves `'dismissed'` immediately — the bar never leaks into whichever Session the user is currently reading.
+- **One bar per Session.** If that Session already owns an inline confirm (including one from `actions.composer.confirm()`), this call returns `'dismissed'` immediately. It does not queue behind the visible card.
+- **Abort retracts it.** If the tool is stopped, the card disappears and the promise resolves `'dismissed'`; no orphan wait.
+- **No manifest permission.** The user's click is the authorization.
+
+Use it from a tool via the captured `ctx`; there is no need to thread ComposerAction `actions` into tool execution.
 
 ## 5. Menu item patterns
 
