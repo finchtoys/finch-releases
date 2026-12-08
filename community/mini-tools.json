@@ -277,7 +277,7 @@
   },
   {
     "id": "finch-shell-go",
-    "version": "0.4.1",
+    "version": "0.4.2",
     "name": "shellGo",
     "author": "chensuiyi",
     "description": "Run Agent commands in a real, visible terminal inside Finch: watch each command execute, get output and exit codes back, and keep long-running processes under control. Dangerous commands are blocked outright or need your confirmation. Complements the built-in terminal, which returns no output.",
