@@ -494,7 +494,7 @@
     "description": "Planning mode for Finch conversations. Break down tasks before execution.",
     "repo": "finchtoys/finch-releases",
     "npm": "finch-plan-mode",
-    "version": "0.1.10",
+    "version": "0.1.12",
     "extensionType": "official",
     "categories": [
       "productivity"
