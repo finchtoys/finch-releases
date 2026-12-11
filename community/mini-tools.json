@@ -433,7 +433,7 @@
   },
   {
     "id": "notepad",
-    "version": "0.1.52",
+    "version": "0.1.57",
     "name": "Notepad",
     "author": "PuterJam",
     "description": "Quick memos in Markdown. Opens your last note instantly, shared across all sessions, and the AI can read or create notes for you.",
