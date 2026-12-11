@@ -19,7 +19,7 @@ const REMINDER =
   'file paths, symbols and line numbers you read. Do NOT output a list of steps you would ' +
   'take to investigate. ' +
   'When the plan is complete, simply end your reply. ' +
-  'A "Continue Planning / Execute" bar appears above the composer once the reply ends, ' +
+  'A "Not yet / Execute plan" bar appears above the composer once the reply ends, ' +
   'and that choice starts a new turn. ' +
   'Do not ask "shall I proceed?" in plain text, and never start executing on your own.';
 

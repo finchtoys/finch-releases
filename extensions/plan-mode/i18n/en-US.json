@@ -15,8 +15,8 @@
   "toast.home.enter.desc": "Next message will be sent in planning mode and auto-closes after sending.",
   "toast.home.exit.title": "{assistantName} will execute tasks directly",
   "toast.home.exit.desc": "Planning mode cancelled.",
-  "confirm.text": "Continue planning, or start executing?",
+  "confirm.text": "The plan is ready. Confirm to start executing?",
   "confirm.label": "Execute plan",
-  "confirm.cancel": "Continue Planning",
+  "confirm.cancel": "Not yet",
   "execute.prompt": "Plan confirmed, please start executing according to the plan above."
 }
