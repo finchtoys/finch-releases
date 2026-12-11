@@ -131,7 +131,10 @@ export function activate(ctx: finch.MiniToolContext): void {
   // 助手名是「按会话的身份字段」：主程序只在会话级调用（ComposerAction、工具执行）上带
   // 执行快照，activate() 不属于任何会话，那时取到的是全局资料名，缓存进闭包后还永不刷新。
   // 所以用到 {assistantName} 的文案一律在会话级回调里现取，不在 activate 期缓存。
-  const t = (key: string, extra?: Record<string, string>) => ctx.i18n.t(key, extra);
+  /** 普通文案：这些 key 的取值里没有占位符。 */
+  const t = (key: string) => ctx.i18n.t(key);
+  /** 含 {assistantName} 的文案：名字必须显式传，漏传是编译错误，不会静默漏出占位符。 */
+  const tNamed = (key: string, name: string) => ctx.i18n.t(key, { assistantName: name });
 
   /** 当前会话的助手名；首页没有会话快照，主程序会回落到用户资料里的助手名。 */
   async function assistantName(): Promise<string> {
@@ -189,8 +192,11 @@ export function activate(ctx: finch.MiniToolContext): void {
         // 提前同步 pending flag：确保后续任何时序的 getBadge 都能拿到正确状态
         // 用户若再次点击关闭，同步清掉
         pendingNewSessionPlan = homePlanningEnabled;
+        const homeName = await assistantName();
         void ctx.ui.showToast({
-          title: homePlanningEnabled ? t('toast.enter.title') : t('toast.home.exit.title'),
+          title: homePlanningEnabled
+            ? tNamed('toast.enter.title', homeName)
+            : tNamed('toast.home.exit.title', homeName),
           description: homePlanningEnabled ? t('toast.home.enter.desc') : t('toast.home.exit.desc'),
           variant: homePlanningEnabled ? 'info' : 'default',
           position: 'TC',
@@ -207,8 +213,11 @@ export function activate(ctx: finch.MiniToolContext): void {
         ctx.logger.warn('failed to persist plan mode state', err);
       });
 
+      const sessionName = await assistantName();
       void ctx.ui.showToast({
-        title: next ? t('toast.enter.title') : t('toast.exit.title'),
+        title: next
+          ? tNamed('toast.enter.title', sessionName)
+          : tNamed('toast.exit.title', sessionName),
         description: next ? t('toast.enter.desc') : undefined,
         variant: next ? 'info' : 'default',
         position: 'TC',
