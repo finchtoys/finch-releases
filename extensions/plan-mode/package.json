@@ -1,6 +1,6 @@
 {
   "name": "finch-plan-mode",
-  "version": "0.1.10",
+  "version": "0.1.12",
   "description": "Planning mode for Finch conversations.",
   "author": {
     "name": "Finch Team",
@@ -15,6 +15,7 @@
   "license": "MIT",
   "files": [
     "dist/",
+    "icons/",
     "i18n/",
     "icon.png",
     "README.md"
@@ -44,10 +45,16 @@
     "privacyPolicyUrl": "https://finchwork.app/privacy",
     "termsOfServiceUrl": "https://finchwork.app/terms",
     "contributes": {
+      "iconPacks": [
+        {
+          "id": "plan-mode",
+          "label": "Plan Mode Icons"
+        }
+      ],
       "composerActions": [
         {
           "id": "plan-mode",
-          "icon": "clipboard",
+          "icon": "ext:list-todo",
           "tooltip": "Plan Mode"
         }
       ]

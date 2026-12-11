@@ -7,6 +7,7 @@
       "tooltip": "执行前，先计划"
     }
   },
+  "badge.idle": "计划",
   "badge.active": "计划优先",
   "toast.enter.title": "{assistantName}先计划再行动",
   "toast.enter.desc": "我会先只读调查代码，再给出方案和要你拍板的点，确认后才执行",

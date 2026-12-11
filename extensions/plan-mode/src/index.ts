@@ -1,7 +1,13 @@
 import type * as finch from 'finch';
 
-const INACTIVE_ICON = 'clipboard';
-const ACTIVE_ICON = 'clipboard-check';
+// 内置图标是 66 个 id 的白名单，没有 list-todo；裸名字会被当成文字直接画出来。
+// 走运行时图标包：manifest 声明 contributes.iconPacks，activate() 里 register，
+// 引用用自带 pack 的简写 ext:list-todo（Finch 会自动补全成 ext:plan-mode/...）。
+const ICON = 'ext:list-todo';
+const INACTIVE_ICON = ICON;
+const ACTIVE_ICON = ICON;
+const LIST_TODO_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><rect x="3" y="4" width="6" height="6" rx="1"/></svg>';
 
 const REMINDER =
   'You are in Planning Mode: this turn is for planning, not for acting. ' +
@@ -122,12 +128,25 @@ function isDuplicateClick(surface: string, sessionId: string | undefined): boole
 
 // ── Activation ────────────────────────────────────────────────────────────────
 export function activate(ctx: finch.MiniToolContext): void {
-  // 拉取助手名称，缓存在内存里，fallback 到 'Finch'
-  let assistantName = 'Finch';
-  void ctx.app.getInfo().then((info) => { assistantName = info.assistantName; }).catch(() => undefined);
+  // 助手名是「按会话的身份字段」：主程序只在会话级调用（ComposerAction、工具执行）上带
+  // 执行快照，activate() 不属于任何会话，那时取到的是全局资料名，缓存进闭包后还永不刷新。
+  // 所以用到 {assistantName} 的文案一律在会话级回调里现取，不在 activate 期缓存。
+  const t = (key: string, extra?: Record<string, string>) => ctx.i18n.t(key, extra);
 
-  const t = (key: string, extra?: Record<string, string>) =>
-    ctx.i18n.t(key, { assistantName, ...extra });
+  /** 当前会话的助手名；首页没有会话快照，主程序会回落到用户资料里的助手名。 */
+  async function assistantName(): Promise<string> {
+    try {
+      const info = await ctx.app.getInfo();
+      return info.assistantName?.trim() || 'Finch';
+    } catch {
+      return 'Finch';
+    }
+  }
+
+  // 运行时注册图标包（manifest 里已声明 contributes.iconPacks: plan-mode）。
+  ctx.subscriptions?.push?.(
+    ctx.icons.register('plan-mode', { 'list-todo': { svg: LIST_TODO_SVG } }),
+  );
 
   const action = ctx.composerActions.register('plan-mode', {
 
@@ -136,11 +155,15 @@ export function activate(ctx: finch.MiniToolContext): void {
       const { surface, sessionId, cwd } = ctxArg;
       const isNewSession = isNewSessionOf(ctxArg);
       ctx.logger.info('getBadge', { surface, sessionId, cwd, isNewSession });
+      // 未开启也要有文字，否则按钮只剩一个图形、看不出是什么功能。
+      const idleBadge = { text: t('badge.idle') };
       if (surface === 'home') {
-        return homePlanningEnabled ? { text: t('badge.active'), active: true } : undefined;
+        return homePlanningEnabled ? { text: t('badge.active'), active: true } : idleBadge;
       }
       // 从 storage 回读；新会话由 isNewSession 决定要不要继承 home 的一次性计划态。
-      return (await resolveEnabled(ctx, sessionId, isNewSession)) ? { text: t('badge.active'), active: true } : undefined;
+      return (await resolveEnabled(ctx, sessionId, isNewSession))
+        ? { text: t('badge.active'), active: true }
+        : idleBadge;
     },
 
     // ── Icon ──────────────────────────────────────────────────────────────

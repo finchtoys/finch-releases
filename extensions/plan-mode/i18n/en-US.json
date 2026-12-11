@@ -7,7 +7,8 @@
       "tooltip": "Plan before acting"
     }
   },
-  "badge.active": "Plan",
+  "badge.idle": "Plan",
+  "badge.active": "Plan first",
   "toast.enter.title": "{assistantName} will plan first",
   "toast.enter.desc": "I will investigate read-only first, then propose a plan and the points you need to decide. Nothing runs until you confirm.",
   "toast.exit.title": "{assistantName} will execute tasks directly",
