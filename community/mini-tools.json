@@ -432,6 +432,20 @@
     "featured": true
   },
   {
+    "id": "notepad",
+    "version": "0.1.20",
+    "name": "Notepad",
+    "author": "PuterJam",
+    "description": "Quick memos in Markdown. Opens your last note instantly, shared across all sessions, and the AI can read or create notes for you.",
+    "repo": "puterjam/finch-tools",
+    "npm": "finch-notepad",
+    "extensionType": "community",
+    "categories": [
+      "productivity"
+    ],
+    "featured": true
+  },
+  {
     "id": "notion",
     "version": "0.1.3",
     "name": "Notion",

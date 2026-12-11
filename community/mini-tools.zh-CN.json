@@ -155,6 +155,11 @@
     "description": "将一个目标拆解为并行运行的子智能体团队，并通过不可变产物交接结果。"
   },
   {
+    "id": "notepad",
+    "name": "记事本",
+    "description": "随手记 Markdown 备忘，每次直接打开上次的笔记，所有会话共用，AI 也能帮你读写。"
+  },
+  {
     "id": "notion",
     "name": "Notion",
     "description": "通过官方 Notion MCP 连接 Finch，支持搜索页面、读取数据库、管理工作区。"
