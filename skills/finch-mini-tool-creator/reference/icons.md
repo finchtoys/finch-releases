@@ -40,7 +40,7 @@ const menu = models.map((m) => ({
 }));
 ```
 
-`icon` is `undefined` for a custom/uncommon model with no recognized brand — fall back to a generic icon (e.g. a Lucide `'cpu'`) in that case.
+`icon` is `undefined` for a custom/uncommon model with no recognized brand — either fall back to a generic icon (e.g. a Lucide `'cpu'`), or use Finch's own generic mark `'model:custom'`, which is what the built-in menus render for an unknown brand.
 
 ---
 
