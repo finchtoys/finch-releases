@@ -277,7 +277,7 @@
   },
   {
     "id": "finch-shell-go",
-    "version": "0.4.2",
+    "version": "0.5.0",
     "name": "shellGo",
     "author": "chensuiyi",
     "description": "Run Agent commands in a real, visible terminal inside Finch: watch each command execute, get output and exit codes back, and keep long-running processes under control. Dangerous commands are blocked outright or need your confirmation. Complements the built-in terminal, which returns no output.",
@@ -494,7 +494,7 @@
     "description": "Planning mode for Finch conversations. Break down tasks before execution.",
     "repo": "finchtoys/finch-releases",
     "npm": "finch-plan-mode",
-    "version": "0.1.12",
+    "version": "0.1.13",
     "extensionType": "official",
     "categories": [
       "productivity"
