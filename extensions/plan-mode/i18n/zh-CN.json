@@ -16,7 +16,7 @@
   "toast.home.exit.title": "{assistantName}会直接执行任务",
   "toast.home.exit.desc": "已取消计划模式。",
   "confirm.text": "继续计划，还是开始执行？",
-  "confirm.label": "执行",
+  "confirm.label": "执行计划",
   "confirm.cancel": "继续计划",
   "execute.prompt": "方案已确认，请按上面的计划开始执行"
 }

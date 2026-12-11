@@ -16,7 +16,7 @@
   "toast.home.exit.title": "{assistantName} will execute tasks directly",
   "toast.home.exit.desc": "Planning mode cancelled.",
   "confirm.text": "Continue planning, or start executing?",
-  "confirm.label": "Execute",
+  "confirm.label": "Execute plan",
   "confirm.cancel": "Continue Planning",
   "execute.prompt": "Plan confirmed, please start executing according to the plan above."
 }
