@@ -1,6 +1,6 @@
 {
   "name": "finch-agently-mail",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "Connect QQ Agently Mail through its official CLI and MCP tools.",
   "author": {
     "name": "Finch Team",
@@ -16,6 +16,7 @@
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
     "build": "node scripts/build.mjs"
   },
   "finch": {
@@ -81,15 +82,14 @@
       "shell": true
     }
   },
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.29.0"
-  },
   "overrides": {
     "fast-uri": "^3.1.7"
   },
   "devDependencies": {
     "@finchtoys/minitool-api": "^0.2.9",
+    "@modelcontextprotocol/sdk": "^1.29.0",
     "@types/node": "^26.1.0",
+    "esbuild": "^0.28.1",
     "lucide-static": "^1.23.0",
     "typescript": "^6.0.3"
   },
