@@ -150,11 +150,6 @@
     "description": "全功能演示扩展，覆盖 Finch 小工具的所有核心能力：表单、弹框、自定义图标、工具栏按钮、国际化。"
   },
   {
-    "id": "multi-agent",
-    "name": "多智能体",
-    "description": "将一个目标拆解为并行运行的子智能体团队，并通过不可变产物交接结果。"
-  },
-  {
     "id": "notepad",
     "name": "记事本",
     "description": "随手记 Markdown 备忘，每次直接打开上次的笔记，所有会话共用，AI 也能帮你读写。"
@@ -173,11 +168,6 @@
     "id": "pjblog",
     "name": "PJBlog For Finch",
     "description": "和 AI 一起写日志：Markdown 写作、静态博客生成、边写边实时预览、我的博客管理、一键发布到 GitHub Pages。"
-  },
-  {
-    "id": "plan-mode",
-    "name": "计划模式",
-    "description": "为 Finch 对话开启计划模式，先拆解任务再执行。"
   },
   {
     "id": "quedou",

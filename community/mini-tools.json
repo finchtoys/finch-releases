@@ -417,21 +417,6 @@
     ]
   },
   {
-    "id": "multi-agent",
-    "version": "0.2.1",
-    "name": "Multi-Agent",
-    "author": "PuterJam",
-    "description": "Turn one goal into a team of sub-agents that run in parallel and hand off immutable artifacts.",
-    "repo": "puterjam/finch-tools",
-    "npm": "finch-multi-agent",
-    "extensionType": "community",
-    "categories": [
-      "productivity",
-      "developer"
-    ],
-    "featured": false
-  },
-  {
     "id": "notepad",
     "version": "0.1.77",
     "name": "Notepad",
@@ -486,20 +471,6 @@
     ],
     "featured": false,
     "npm": "finch-pjblog"
-  },
-  {
-    "id": "plan-mode",
-    "name": "Plan Mode",
-    "author": "Finch Team",
-    "description": "Planning mode for Finch conversations. Break down tasks before execution.",
-    "repo": "finchtoys/finch-releases",
-    "npm": "finch-plan-mode",
-    "version": "0.1.13",
-    "extensionType": "official",
-    "categories": [
-      "productivity"
-    ],
-    "featured": true
   },
   {
     "id": "quedou",
