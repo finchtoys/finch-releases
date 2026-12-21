@@ -121,7 +121,7 @@ Use `exec` inside `execute()` for call-specific data:
 - `storage` — mini-tool private KV storage; also available on `ctx.storage`.
 - `secrets` — manifest-authorized encrypted secret access (`get/set/delete`); also available on `ctx.secrets`.
 - `progress` — live progress reporter for long-running work.
-- `ui` — request forms from the user during the call.
+- `ui` — request forms from the user or record a delivery card during the call.
 
 Treat `exec` as per-call state, not a long-lived cache.
 
@@ -140,6 +140,24 @@ exec.progress.report({
 - `percent` is optional and must represent `0–100`.
 - Omit `percent` when the provider cannot quantify progress; Finch shows an indeterminate animated strip.
 - Progress is live UI only. It is not added to the model context and does not replace the final `ToolResult`.
+
+### Delivering a result to the conversation
+
+After saving an artifact in your mini program, record a card from inside `execute(input, exec)`:
+
+```ts
+if (typeof exec.ui.deliver === 'function') {
+  await exec.ui.deliver({
+    id: 'monthly-report',
+    title: 'Monthly report',
+    description: 'Updated revenue and expenses · 3 changes',
+    fileType: 'pdf',
+    payload: { documentId: '2026-11', revision: 3 },
+  });
+}
+```
+
+This resolves once the card is saved. It appears at the end of the calling turn, not in `ToolResult` or the Work Sidebar. The card body shows exactly two lines you write — `title` and `description`; `fileType` is optional and only drives the artwork icon and suffix badge (omit it to show a generic Mini Program icon). Finch adds no preview action, only a short "open" button that launches your Panel App with `finch:env.payload`. Reusing an `id` updates your own card in that turn. Use a JSON payload of at most 16 KiB (`null` for no context); persist the actual artifact yourself and never put secrets in the payload. Declare your local `contributes.appPanel` and read `finch:env.payload` whenever the panel is opened or reused. This method is separate from `ctx.ui.delivery.set()`. Feature-detect `exec.ui.deliver` on older Finch versions.
 
 ## 5. Result shape
 

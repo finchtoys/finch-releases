@@ -50,13 +50,14 @@ These icons are built into the app and available everywhere without any registra
 Use the **kebab-case id** in your code (e.g. `'clipboard-check'`).
 PascalCase variants (`'ClipboardCheck'`) are automatically normalised, so both work.
 
-This table is the exact 66-id whitelist used by the app. If an id is not listed here, it is not available as a built-in icon.
+This table is the exact 67-id whitelist used by the app. If an id is not listed here, it is not available as a built-in icon.
 
 ### General / defaults
 
 | id | visual |
 |---|---|
 | `folder` | Folder |
+| `folder-kanban` | Folder with kanban bars (space default) |
 | `hash` | Hash `#` |
 | `bot` | Bot / agent container |
 

@@ -86,7 +86,7 @@ await ctx.oauth.disconnect(google);
 
 ### Advanced protocol interaction
 
-`ctx.oauth.initiateAuthorization()` is a low-level interaction bridge for protocol clients such as the official MCP SDK that already construct their own authorization URL and perform their own token exchange. It reuses Finch's native consent card, browser driver, HTTPS callback relay, `finch://oauth/callback` routing, state validation, cancellation, and timeout handling, then returns only the authorization code. `ctx.oauth.authorize()` is deprecated.
+`ctx.oauth.initiateAuthorization()` is a low-level interaction bridge for protocol clients such as the official MCP SDK that already construct their own authorization URL and perform their own token exchange. It reuses Finch's native consent card, browser driver, HTTPS callback relay, `finch://oauth/callback` routing, state validation, cancellation, and timeout handling, then returns the authorization code and optional unverified RFC 9207 response issuer (`iss`). `ctx.oauth.authorize()` is deprecated.
 
 Do not use it for ordinary REST API integrations; use `connect()` + `request()` instead. The caller must declare `providerId` in `finch.permissions.oauth`. Finch validates that the authorization URL is HTTPS and that its `state` and `redirect_uri` exactly match the request. Never use it to pass tokens or client secrets.
 
@@ -99,7 +99,8 @@ const result = await ctx.oauth.initiateAuthorization({
   state,
   callbackUrl: 'https://oauth.finchwork.app/callback',
 });
-// Exchange result.code only inside the protocol client; never expose it to the model.
+// Pass result.code and result.iss unchanged to the protocol client for validation and exchange.
+// Never infer a missing issuer or expose the callback to the model.
 ```
 
 Package `assets/notion.png` with the mini tool. `providerIcon` accepts only the trusted `finch-ext-icon://<extensionId>/...png` form; remote URLs, SVGs, traversal paths, and another extension's id are rejected.
