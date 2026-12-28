@@ -488,7 +488,7 @@
   },
   {
     "id": "shell",
-    "version": "0.2.7",
+    "version": "0.2.11",
     "name": "Shell",
     "author": "PuterJam",
     "description": "An interactive terminal panel for Finch powered by xterm.js and a native PTY, starting in the current workspace.",
